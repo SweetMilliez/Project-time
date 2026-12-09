@@ -11,6 +11,12 @@ function db() {
   return supabase;
 }
 
+// Supabase returns plain error objects, not Error instances. Turn them into a real Error
+// so screens can show the actual message (for example a missing table or a blocked policy).
+function fail(error: { message: string; code?: string }): never {
+  throw new Error(error.code ? `${error.message} (${error.code})` : error.message);
+}
+
 export async function listTasks(): Promise<Task[]> {
   const { data, error } = await db()
     .from("tasks")
@@ -18,30 +24,30 @@ export async function listTasks(): Promise<Task[]> {
     .order("done", { ascending: true })
     .order("due_at", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false });
-  if (error) throw error;
+  if (error) fail(error);
   return data as Task[];
 }
 
 export async function getTask(id: string): Promise<Task> {
   const { data, error } = await db().from("tasks").select("*").eq("id", id).single();
-  if (error) throw error;
+  if (error) fail(error);
   return data as Task;
 }
 
 export async function createTasks(drafts: TaskDraft[]): Promise<void> {
   if (drafts.length === 0) return;
   const { error } = await db().from("tasks").insert(drafts);
-  if (error) throw error;
+  if (error) fail(error);
 }
 
 export async function updateTask(id: string, changes: Partial<TaskDraft> & { done?: boolean }): Promise<void> {
   const { error } = await db().from("tasks").update(changes).eq("id", id);
-  if (error) throw error;
+  if (error) fail(error);
 }
 
 export async function deleteTask(id: string): Promise<void> {
   const { error } = await db().from("tasks").delete().eq("id", id);
-  if (error) throw error;
+  if (error) fail(error);
 }
 
 export async function listTranscripts(): Promise<Transcript[]> {
@@ -50,16 +56,16 @@ export async function listTranscripts(): Promise<Transcript[]> {
     .select("*")
     .order("created_at", { ascending: false })
     .limit(20);
-  if (error) throw error;
+  if (error) fail(error);
   return data as Transcript[];
 }
 
 export async function saveTranscript(text: string): Promise<void> {
   const { error } = await db().from("transcripts").insert({ text });
-  if (error) throw error;
+  if (error) fail(error);
 }
 
 export async function deleteTranscript(id: string): Promise<void> {
   const { error } = await db().from("transcripts").delete().eq("id", id);
-  if (error) throw error;
+  if (error) fail(error);
 }
