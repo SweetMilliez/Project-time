@@ -1,6 +1,6 @@
 -- supabase-setup.sql
 -- PlanX database setup (Week 13 pattern). Run this once in the Supabase SQL Editor.
--- Creates the tasks and transcripts tables, turns on Row Level Security,
+-- Creates the tasks and transcripts tables, gives logged-in users access, turns on Row Level Security,
 -- and adds policies so every user can only see and change their own rows.
 -- Safe to run again: it uses "if not exists" and drops policies before making them.
 
@@ -32,6 +32,15 @@ create table if not exists public.transcripts (
 -- Faster loading of one user's rows
 create index if not exists tasks_user_due_idx on public.tasks (user_id, due_at);
 create index if not exists transcripts_user_created_idx on public.transcripts (user_id, created_at desc);
+
+-- ============ Table access for the API ============
+-- New Supabase projects do not give the API roles access to new tables automatically.
+-- Logged-in users (the "authenticated" role) need these grants. Row Level Security below
+-- still limits every user to their own rows. Logged-out users (anon) get nothing.
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.tasks to authenticated;
+grant select, insert, delete on table public.transcripts to authenticated;
 
 -- ============ Row Level Security ============
 
